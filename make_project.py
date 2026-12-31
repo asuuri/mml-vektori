@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Create a QGIS project that shows Maastotietokanta data as the 1:10 000 or 1:50 000 Maastokartta.
+"""Create a QGIS project that shows Maastotietokanta and Maastokartta 1:100 000 vector data as the raster Maastokartta.
 
-Usage: python3 make_project.py [--scale 10k|50k|both] OUTPUT.qgz DATA.gpkg [MORE.gpkg ...]
+Usage: python3 make_project.py [--scale 10k|50k|100k] OUTPUT.qgz DATA [MORE DATA ...]
 
-10k (default) is shown at 1:30 000 and closer, 50k at 1:150 000 and closer. "both" puts the two in one
-project and switches between them at 1:30 000.
+--scale takes one map or several separated by commas, e.g. 10k,50k,100k, which puts them in one project
+that changes from one to the next as you zoom. 10k is the default and "both" means 10k,50k.
+
+DATA for 10k and 50k: Maastotietokanta as GeoPackage. For 100k: the map sheets of Maastokartta (vector)
+1:100 000, as downloaded (L41.zip) or unpacked (folders). They are joined into one GeoPackage next to
+the project, OUTPUT_100k.gpkg.
 """
-import argparse, json, os, sys
+import argparse, glob, json, os, re, sys, zipfile
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsMapLayer, QgsProject, QgsProviderRegistry,
                        QgsRectangle, QgsReferencedRectangle, QgsVectorLayer)
@@ -15,22 +19,52 @@ from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsMapLayer
 ALIASES = {'satamaalue': 'satama'}
 
 STYLES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'styles')
-SWITCH = 30000    # scale at which a combined project changes from one map to the other
+SETS = ['10k', '50k', '100k']
+SWITCH = {('10k', '50k'): 30000, ('10k', '100k'): 50000, ('50k', '100k'): 80000}    # where a combined project changes maps
+
+def find_sheets(path):
+    """Shapefiles of the 1:100 000 product in a zip or folder -> [(table, path for GDAL)]"""
+    if path.lower().endswith('.zip'):
+        files = ['/vsizip/' + path + '/' + n for n in zipfile.ZipFile(path).namelist()]
+    else:
+        files = glob.glob(os.path.join(glob.escape(path), '**', '*'), recursive=True)
+    found = [(re.match(r'[A-Z]\d\d_(\w+)\.shp$', os.path.basename(f), re.I), f) for f in files]
+    return sorted(('m100_' + m.group(1).lower(), f) for m, f in found if m)
+
+def join_sheets(shapefiles, out):
+    from osgeo import gdal
+    gdal.UseExceptions()
+    if os.path.exists(out): os.remove(out)
+    made = set()
+    for table, f in shapefiles:
+        kind = ('-nlt', 'PROMOTE_TO_MULTI')
+        gdal.VectorTranslate(out, f, options=['-f', 'GPKG', '-nln', table, '-a_srs', 'EPSG:3067', *kind,
+                                              *(['-append', '-update', '-addfields'] if table in made else ['-update'] if made else [])])
+        made.add(table)
 
 def make_project(out, files, styles=None, scale='10k'):
     """styles: folder to use instead of the one that belongs to the scale"""
-    sets = [('', styles)] if styles else [(s, os.path.join(STYLES, s)) for s in (('10k', '50k') if scale == 'both' else (scale,))]
+    names = SETS[:2] if scale == 'both' else [s for s in SETS if s in scale.split(',')]
+    sets = [('', styles)] if styles else [(s, os.path.join(STYLES, s)) for s in names]
     project = QgsProject.instance()
     project.clear()
     project.setCrs(QgsCoordinateReferenceSystem('EPSG:3067'))
+    files = [os.path.abspath(f) for f in files]
+    for f in files:
+        if not os.path.exists(f): sys.exit(f'File not found: {f}')
+    sheets = {f: find_sheets(f) for f in files if os.path.isdir(f) or f.lower().endswith('.zip')}
+    for f, found in sheets.items():
+        if not found: sys.exit(f'No 1:100 000 map sheet in {f}')
+    if sheets:
+        joined = os.path.splitext(os.path.abspath(out))[0] + '_100k.gpkg'
+        join_sheets([x for found in sheets.values() for x in found], joined)
+        files = [f for f in files if f not in sheets] + [joined]
     tables = {}
     for f in files:
-        f = os.path.abspath(f)
-        if not os.path.exists(f): sys.exit(f'File not found: {f}')
         for sub in QgsProviderRegistry.instance().querySublayers(f):
             tables.setdefault(sub.name(), sub.uri())
     extent, missing, layers = QgsRectangle(), set(), []
-    for name, folder in sets:
+    for i, (name, folder) in enumerate(sets):
         group = project.layerTreeRoot()
         if len(sets) > 1: group = group.addGroup(f'Maastokartta 1:{name[:-1]} 000')
         added = []
@@ -41,7 +75,8 @@ def make_project(out, files, styles=None, scale='10k'):
             layer = QgsVectorLayer(tables[t], item['qml'][:-4], 'ogr')
             msg, ok = layer.loadNamedStyle(os.path.join(folder, item['qml']))
             if not ok: sys.exit(f'{item["qml"]}: {msg}')
-            if len(sets) > 1 and name == '50k': layer.setMaximumScale(SWITCH)     # not when zoomed in closer than this
+            if i > 0: layer.setMaximumScale(SWITCH[sets[i - 1][0], name])            # not when zoomed in closer than this
+            if i + 1 < len(sets): layer.setMinimumScale(SWITCH[name, sets[i + 1][0]])
             added.append(layer)
             if layer.featureCount() != 0: extent.combineExtentWith(layer.extent())
         for layer in reversed(added):
@@ -49,17 +84,18 @@ def make_project(out, files, styles=None, scale='10k'):
             group.addLayer(layer).setExpanded(False)
         if len(sets) > 1: group.setExpanded(False)
         layers += added
-    if not layers: sys.exit('None of the files contain Maastotietokanta tables')
+    if not layers: sys.exit('None of the files contain the tables this map needs')
     project.viewSettings().setDefaultViewExtent(QgsReferencedRectangle(extent, project.crs()))
     if not project.write(os.path.abspath(out)): sys.exit(project.error())
     return layers, sorted(missing)
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, usage=argparse.SUPPRESS)
-    p.add_argument('--scale', choices=['10k', '50k', 'both'], default='10k', help='which map to make')
+    p.add_argument('--scale', default='10k', help='which map or maps to make')
     p.add_argument('output', metavar='OUTPUT.qgz')
-    p.add_argument('data', metavar='DATA.gpkg', nargs='+')
+    p.add_argument('data', metavar='DATA', nargs='+')
     args = p.parse_args()
+    if args.scale != 'both' and not set(args.scale.split(',')) <= set(SETS): p.error(f'--scale: choose from {", ".join(SETS)}')
     app = QgsApplication([], False)
     app.initQgis()
     layers, missing = make_project(args.output, args.data, scale=args.scale)

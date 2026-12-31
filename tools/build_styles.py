@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Convert the National Land Survey's GeoServer SLD styles (1:10 000 and 1:50 000) to QGIS QML.
+"""Convert the National Land Survey's GeoServer SLD styles (1:10 000, 1:50 000 and 1:100 000) to QGIS QML.
 
-Usage: build_styles.py PATH_TO/geoserver-configurations STYLES_DIR [10k|50k]
-Writes STYLES_DIR/10k and STYLES_DIR/50k, or only the one named.
+Usage: build_styles.py PATH_TO/geoserver-configurations STYLES_DIR [10k|50k|100k]
+Writes one folder per map (STYLES_DIR/10k etc.), or only the one named.
 Source: https://github.com/nlsfi/geoserver-configurations (CC BY 4.0, Maanmittauslaitos)
 Only needed to regenerate styles/; using the styles does not require it.
 """
@@ -26,6 +26,10 @@ SETS = {
              slash=5.0,            # diagonal hatching is thinner
              recolor={'#f2daf2': '#f7e6f7', '#80ff80': '#66ff66', '#ffb380': '#ffb280', '#f2f2e6': '#f3f3e6', '#bf0000': '#c70000',
                       '#330000': '#330500', '#00b200': '#00b300', '#cc00cc': '#e62ee6', '#0099ff': '#005c80'}),
+ # separate vector product, "Maastokartta 1:100 000"; make_project.py names its tables m100_*
+ '100k': dict(prefix='maastokartta_100k', group='layergroup_maastokartta_100k.txt', svg='maastokartta_100k',
+              recolor={'#330000': '#330500', '#0019ff': '#0080ff', '#8000ff': '#cc00ff'}, slash=10.0,
+              scale=30000, min_scale=300000, band=64.0, pattern=3.6, dash_row=4.0, text=0.98, track=3, wider=4.0, halo=12, italic=8),
 }
 if SET is None:              # one process per set, the settings are module-wide
     import subprocess
@@ -68,26 +72,44 @@ CODES = {
  'kunnanhallintoraja': [84111, 84112, 84113, 84115], 'aluemerenulkoraja': [82100], 'sisaistenaluevesienulkoraja': [82300],
  'sahkolinja': [22311], 'valtakunnanrajapyykki': [82500],
 }
+if SET == '100k':
+    CODES = {
+     'taajamaalue': [40200], 'kallio': [34100], 'peltoalue': [32611, 32612, 32800], 'liikennealue': [32421, 32441, 32442],
+     'maaalue': [35411, 35412, 35421, 35422, 32200, 32900, 33100, 34300, 32111, 32112, 32113, 32300, 32500, 33000, 34700],
+     'maasto2alue': [38900, 38600, 39120], 'vesialue': [36200, 36211, 36315, 36316, 44300], 'kiitotieviiva': [32431, 32432],
+     'korkeusviiva': [52100], 'metsaraja': [39500], 'suojametsaraja': [72500], 'ampumaraja': [62100], 'suojaalue': [62200],
+     'rajavyohykeraja': [82200], 'vesiviiva': [36311, 36312, 36314, 36316], 'maasto1viiva': [34400],
+     'vesirakennelmaviiva': [30300, 30400], 'rakennusalue': [42213, 42223, 42233, 42243, 42253, 42263],
+     'rakennuspiste': [42213, 42223, 42233, 42243, 42253, 42263, 42270, 44800, 45500, 45800],
+     'tieviiva': [12111, 12112, 12121, 12122, 12131, 12132, 12141, 12151, 12152], 'rautatieviiva': [14110, 14131],
+     'hallintoalueraja': [84111, 84112, 84113, 84115, 82100], 'rautatiepiste': [14200], 'rakennusviiva': [44211, 44500],
+     'sahkolinja': [22311], 'kaasujohto': [26111], 'vesiliikenneviiva': [16511, 16512], 'majakkapiste': [16126],
+    }
 # layer names in MML's 1:50 000 layer group that are database views of these tables
 VIEWS = {'suojaalue': 'suojaalueenreunaviiva', 'vesikivi_pinnalla': 'vesikivi', 'vesikivi_pinnanylapuoli': 'vesikivi',
          'vesikivi_pinnanalapuoli': 'vesikivi'}
 STONES = {'vesikivi_pinnalla': 38512, 'vesikivi_pinnanylapuoli': 38513, 'vesikivi_pinnanalapuoli': 38511}
 # codes used by two tables, told apart by kohderyhma
-GROUP = {'kallioalue': 64, 'kalliosymboli': 13, 'allas': 75, 'rakennusreunaviiva': 27}
+GROUP = {'kallioalue': 64, 'kalliosymboli': 13, 'allas': 75, 'rakennusreunaviiva': 27,
+         'vesialue': 64, 'vesiviiva': 19, 'rakennusalue': 75, 'rakennuspiste': 47}
 # one-sided hatched bands; the originals are precomputed buffer tables in PostGIS
-BUFFER = ('_peruskartta_buffer_view', '_maastokartta_buffer_view')
+BUFFER = ('_peruskartta_buffer_view', '_maastokartta_buffer_view', '_buffer')
 BUFFER_CODES = dict(CODES, valtakunnanraja=[84111])
-BUFFER_TABLE = {'valtakunnanraja': 'kunnanhallintoraja'}
+BUFFER_TABLE = {'valtakunnanraja': 'kunnanhallintoraja' if SET != '100k' else 'hallintoalueraja'}
 # Inside of closed boundaries, right-hand side of open ones. The right side is taken as "everything minus left"
 # because a direct inner offset fails on boundaries that almost close on themselves.
 BAND = ('if(is_closed($geometry), '
         'difference(make_valid(make_polygon($geometry)), buffer(make_valid(make_polygon($geometry)), -{w})), '
-        "difference(buffer($geometry, {w}, 8, 'flat'), single_sided_buffer($geometry, {w}, 8, 1)))").format(w=S['band'])
+        "difference(buffer($geometry, {w}, 8, 'flat'), single_sided_buffer($geometry, {w}, 8, 1)))")
+POLYGON_BAND = f"difference($geometry, buffer($geometry, -{S['band']}))"
 RAIL = {'stroke-dasharray': '48 12', 'stroke-dashoffset': 60, 'stroke-linecap': 'round'}
 TRAM = '("kohdeluokka" IN (14141, 14151) AND "tasosijainti" IN (0, -1) AND "valmiusaste" = 0)'
 # Classes and changes newer than the 2018 SLDs, read off the current raster.
 # Street-running track (14142, 14152) and tram bridges are not drawn there, so they are left out here too. (level, filter, title, pen)
+METRO = '("kohdeluokk" = 14131 AND "valmiusast" = 0 AND "vertikaali" = -11)'
 ADDITIONS = {
+ 'maastokartta_100k_tiet_ja_rautatiet': {'rautatieviiva': [
+  (2, METRO, 'Metro tunnelissa', {'stroke-width': 24, 'stroke-dasharray': '24 24', 'stroke-dashoffset': 24})]},
  'peruskartta_raideliikenne_pinnalla': [
   (2, '("kohdeluokka" IN (14141, 14151) AND "tasosijainti" IN (0, -1))', 'Raitiotie / pikaraitiotie, erillinen väylä', {'stroke-width': 6}),
   (3, '("kohdeluokka" IN (14141, 14151) AND "tasosijainti" IN (0, -1))', 'Raitiotie / pikaraitiotie, erillinen väylä, sisus',
@@ -152,6 +174,7 @@ def svg(name):
 
 def pen(c, map_units=True):
     l = QgsSimpleLineSymbolLayer(QColor(c.get('stroke', '#000000')), float(c.get('stroke-width', 1)) + S.get('wider', 0))
+    if SET == '100k' and c.get('stroke') == '#4d00ff': l.setWidth(float(c['stroke-width']))      # borders keep their 2018 width
     l.setWidthUnit(MU)
     cap = {'round': Qt.PenCapStyle.RoundCap, 'square': Qt.PenCapStyle.SquareCap}.get(c.get('stroke-linecap'), Qt.PenCapStyle.FlatCap)
     l.setPenCapStyle(cap)
@@ -190,7 +213,7 @@ def svg_fill(path, width):
     f.setSubSymbol(QgsLineSymbol([QgsSimpleLineSymbolLayer(QColor(0, 0, 0, 0), 0, Qt.PenStyle.NoPen)]))
     return f
 
-def tile(name, color, grow=1):
+def tile(name, color, grow=1, wide=1):
     """Seamless pattern tiles. dots.svg is one repeat of MML's Phko_*.svg; quarry.svg and boulders.svg
     are the patterns used in the current raster, which differ from the ones in the 2018 repository."""
     text = open(os.path.join(HERE, name + '.svg')).read().replace('param(fill) #000000', color).replace('#000000', color)
@@ -200,8 +223,9 @@ def tile(name, color, grow=1):
             cx, cy = sum(q[0] for q in p) / len(p), sum(q[1] for q in p) / len(p)
             return 'M' + 'L'.join(f'{cx + (x - cx) * grow:.2f} {cy + (y - cy) * grow:.2f}' for x, y in p) + 'z'
         text = re.sub(r'M[-\d. L]+z', bigger, text)
+        text = re.sub(r'(<circle[^>]* r=")([\d.]+)', lambda m: m.group(1) + f'{float(m.group(2)) * grow:.2f}', text)
     width = float(re.search(r'width="([\d.]+)"', text).group(1))
-    return svg_fill('base64:' + base64.b64encode(text.encode()).decode(), width * S['pattern'])
+    return svg_fill('base64:' + base64.b64encode(text.encode()).decode(), width * S['pattern'] * wide)
 
 def dashes(color):
     # one repeat of Psoist_*.svg, whose full tile is 2.8 km wide
@@ -211,6 +235,12 @@ def dashes(color):
     return svg_fill('base64:' + base64.b64encode(text.encode()).decode(), 27 * S['dash_row'])
 
 def fill_layers(sym):
+    if desc(sym, 'Geometry') is not None:     # hatched band inside the edge of a polygon
+        g = QgsGeometryGeneratorSymbolLayer.create({'geometryModifier': POLYGON_BAND, 'SymbolType': 'Fill'})
+        g.setSubSymbol(QgsFillSymbol(pattern_layers(sym))); return [g]
+    return pattern_layers(sym)
+
+def pattern_layers(sym):
     fill = desc(sym, 'Fill')
     if SET == '50k' and fill is not None and css(fill).get('fill') == '#000000': return [solid('#333333')]     # buildings
     if fill is None:                    # outline only
@@ -218,13 +248,18 @@ def fill_layers(sym):
         l = pen(c); l.setPenJoinStyle(Qt.PenJoinStyle.MiterJoin)
         return [l]
     g = desc(fill, 'GraphicFill', 'Graphic')
+    if g is None and SET == '100k' and desc(sym, 'Stroke') is not None:      # large buildings
+        l = pen(css(desc(sym, 'Stroke'))); l.setPenJoinStyle(Qt.PenJoinStyle.MiterJoin)
+        return [solid(css(fill)['fill']), l]
     if g is None: return [solid(css(fill)['fill'])]
     ext, size = desc(g, 'ExternalGraphic'), float(''.join(desc(g, 'Size').itertext()).strip())
     if ext is not None:
         name = os.path.basename(desc(ext, 'OnlineResource').get('{http://www.w3.org/1999/xlink}href'))
-        if name.startswith('Phko'): return [tile('dots', '#0080ff' if '100_50' in name else '#000000')]
-        if name.startswith('Pkivikko'): return [tile('boulders', '#666666' if name.endswith('_60.svg') else '#000000', 1.6)] if SET == '50k' else [tile('quarry', '#666666') if name.endswith('_60.svg') else tile('boulders', '#000000')]
-        if name.startswith('Psoist') and SET == '50k': return [dashes('#333333')]
+        if name.startswith('Phko'): return [tile('dots', '#0080ff' if '100_50' in name else '#000000', *([1.15, 1.19] if SET == '100k' else []))]
+        if name.startswith('Pkivikko') and SET == '100k':
+            return [tile('boulders', '#666666', 1.32, 1.04) if name.endswith('_60.svg') else tile('boulders', '#000000', 1.47)]
+        if name.startswith('Pkivikko'): return [tile('boulders', '#666666' if name.endswith('_60.svg') else '#000000', 1.6)] if SET != '10k' else [tile('quarry', '#666666') if name.endswith('_60.svg') else tile('boulders', '#000000')]
+        if name.startswith('Psoist') and SET != '10k': return [dashes('#333333')]
         if name.startswith('Psoist'): return [dashes(re.search(r'fill:(#\w+)', open(os.path.join(SRC, 'styles', S['svg'], name)).read()).group(1))]
         path, ratio = svg(name)
         return [svg_fill(path, size * ratio)]
@@ -232,11 +267,12 @@ def fill_layers(sym):
     kind = desc(mark, 'WellKnownName').text.strip()
     st = css(desc(mark, 'Stroke'))
     if kind == 'shape://horline': return [hatch(dict(st, **{'stroke-width': float(st['stroke-width']) - S.get('wider', 0)}), 0, size)]
-    if kind == 'shape://slash': return [hatch(dict(st, **{'stroke-width': S['slash'] - S['wider']}) if 'slash' in S else st, 45, size / math.sqrt(2))]
-    if kind == 'square':
+    if kind == 'shape://slash': return [hatch(dict(st, **{'stroke-width': S['slash'] - S.get('wider', 0)}) if 'slash' in S else st, 45, size / math.sqrt(2))]
+    if kind in ('square', 'circle'):
         inner = size - float(st['stroke-width'])
-        m = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Square, inner)
-        m.setColor(QColor(css(desc(mark, 'Fill'))['fill'])); m.setStrokeStyle(Qt.PenStyle.NoPen); m.setSizeUnit(MU)
+        m = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Square if kind == 'square' else Qgis.MarkerShape.Circle, inner)
+        if SET == '100k': m = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Square, 16)      # orchards, squares now
+        m.setColor(QColor('#32c232' if SET == '100k' else css(desc(mark, 'Fill'))['fill'])); m.setStrokeStyle(Qt.PenStyle.NoPen); m.setSizeUnit(MU)
         return [markers(QgsMarkerSymbol([m]), size, size)]
     raise ValueError(kind)
 
@@ -249,11 +285,11 @@ def line_layers(sym):
         path, ratio = svg(name)
         m = QgsSvgMarkerSymbolLayer(path, size * ratio); m.setSizeUnit(MU)
         interval = sum(map(float, c['stroke-dasharray'].split()))
-        if SET == '50k':       # shorter and closer now; plain strokes, because QGIS skips SVG symbols under one pixel wide
+        if SET != '10k':       # shorter and closer now; plain strokes, because QGIS skips SVG symbols under one pixel wide
             slope = 'luiska' in name
-            length, interval = 17 if slope else 21, interval - 10
+            length, interval = 17 if slope else 21 if SET == '50k' else 42, interval - 10
             m = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Line, length)
-            m.setStrokeColor(QColor('#7c3900' if slope else '#000000')); m.setStrokeWidth(4.5); m.setStrokeWidthUnit(MU)
+            m.setStrokeColor(QColor('#7c3900' if slope else '#000000')); m.setStrokeWidth(4.5 if SET == '50k' else 8); m.setStrokeWidthUnit(MU)
             m.setSizeUnit(MU); m.setOffset(QPointF(0, length / 2)); m.setOffsetUnit(MU)
         l = QgsMarkerLineSymbolLayer(True, interval)
         l.setIntervalUnit(MU); l.setSubSymbol(QgsMarkerSymbol([m]))
@@ -273,6 +309,8 @@ def point_layers(sym):
         square = desc(g, 'Mark', 'WellKnownName').text.strip() == 'square'
         m = QgsSimpleMarkerSymbolLayer(Qgis.MarkerShape.Square if square else Qgis.MarkerShape.Circle, size)
         m.setColor(QColor(css(desc(g, 'Mark', 'Fill'))['fill'])); m.setStrokeStyle(Qt.PenStyle.NoPen); m.setSizeUnit(MU)
+        if desc(g, 'Rotation') is not None:
+            m.setDataDefinedProperty(QgsSymbolLayer.Property.Angle, QgsProperty.fromExpression(f"coalesce({expr(kids(desc(g, 'Rotation'))[0])}, 0)"))
         return [m]
     name = os.path.basename(desc(ext, 'OnlineResource').get('{http://www.w3.org/1999/xlink}href'))
     if SET == '50k' and name == 'Sslp.svg':     # pylons are dots now
@@ -298,6 +336,7 @@ def point_layers(sym):
                 x, y = off
                 m.setDataDefinedProperty(QgsSymbolLayer.Property.Offset, QgsProperty.fromExpression(
                     f"to_string({x}*cos({a}) + {y}*sin({a})) || ',' || to_string({y}*cos({a}) - {x}*sin({a}))"))
+        if SET == '100k' and name == 'Smasto.svg': off = (off[0], off[1] - 10)          # moved since 2018
         m.setOffset(QPointF(*off))
     return [m]
 
@@ -316,18 +355,20 @@ CONTOUR = {0: '"korkeusarvo" % 20000 = 0', 1: '"korkeusarvo" % 5000 = 0', 2: '"k
 
 CONTOUR_50K = {0: '"korkeusarvo" >= 20000 AND "korkeusarvo" % 20000 = 0', 1: '"korkeusarvo" % 5000 = 0 AND "korkeusarvo" % 20000 <> 0'}
 
-def build(style, codes=None, buffered=False, group=None):
+def build(style, codes=None, buffered=False, group=None, polygon=False, table=None):
     root = QgsRuleBasedRenderer.Rule(None)
     seen, geom = set(), None
     for level, rule, syms in load(style):
         f = desc(rule, 'Filter')
         text = (CONTOUR if SET == '10k' else CONTOUR_50K)[level] if 'korkeuskayra' in style else re.sub(r'\s+', ' ', expr(f)) if f is not None else ''
-        if codes is not None and not any(re.search(rf'"kohdeluokka" = {c}\b', text) for c in codes): continue
+        if SET == '100k': text = text.replace('"kohdeluokk" = 84115', '"kohdeluokk" IN (84115, 84116)')     # municipal borders, new code
+        if codes is not None and not any(re.search(rf'"kohdeluokka?" (= |IN \(){c}\b', text) for c in codes): continue
         g = re.search(r'"kohderyhma" = (\d+)', text)
         if group and g and int(g.group(1)) != group: continue
         kind = ln(syms[0])
         make = {'PolygonSymbolizer': fill_layers, 'LineSymbolizer': line_layers, 'PointSymbolizer': point_layers}[kind]
-        layers = [l for s in syms for l in make(s)]
+        layers = [l for s in syms for l in (MAKE[ln(s)] if polygon else make)(s)]
+        if polygon: kind = 'PolygonSymbolizer'        # area tables also have separate rules for their outlines
         if 'tiet_pinnalla' in style:         # under construction (1) and closed (4) are grey now
             text = text.replace('"valmiusaste" = 1', '"valmiusaste" IN (1, 4)')
             if 'valmiusaste' not in text:
@@ -341,7 +382,7 @@ def build(style, codes=None, buffered=False, group=None):
         if kind == 'PointSymbolizer' and style.endswith('_kirkko'):      # symbol in the middle of a building
             c = QgsCentroidFillSymbolLayer(); c.setSubSymbol(QgsMarkerSymbol(layers)); layers = [c]; kind = 'PolygonSymbolizer'
         if buffered:
-            g = QgsGeometryGeneratorSymbolLayer.create({'geometryModifier': BAND, 'SymbolType': 'Fill'})
+            g = QgsGeometryGeneratorSymbolLayer.create({'geometryModifier': BAND.format(w=160.0 if SET == '100k' and 84111 in codes else S['band']), 'SymbolType': 'Fill'})
             g.setSubSymbol(QgsFillSymbol(layers)); layers = [g]; kind = 'LineSymbolizer'
         # planned/under-construction roads etc. share codes; nothing to merge, just avoid exact repeats
         key = (text, level, str([l.properties() for l in layers]))
@@ -352,16 +393,20 @@ def build(style, codes=None, buffered=False, group=None):
         sym = {'PolygonSymbolizer': QgsFillSymbol, 'LineSymbolizer': QgsLineSymbol, 'PointSymbolizer': QgsMarkerSymbol}[kind](layers)
         title = (rule.findtext('{*}Title') or '').strip()
         if '\ufffd' in title or 'ï¿½' in title or not title:
-            title = ' '.join(dict.fromkeys(re.findall(r'"kohdeluokka" = (\d+)', text))) or style
+            title = ' '.join(dict.fromkeys(re.findall(r'"kohdeluokka?" = (\d+)', text))) or style
         root.appendChild(QgsRuleBasedRenderer.Rule(sym, 0, 0, text, title))
         geom = 'Polygon' if kind == 'PolygonSymbolizer' else 'LineString' if kind == 'LineSymbolizer' else 'Point'
-    for level, text, title, c in ADDITIONS.get(style, []):
+    extra = ADDITIONS.get(style, [])
+    if isinstance(extra, dict): extra = extra.get(table, [])
+    for level, text, title, c in extra:
         l = pen(c); l.setRenderingPass(level); geom = 'LineString'
         root.appendChild(QgsRuleBasedRenderer.Rule(QgsLineSymbol([l]), 0, 0, text, title))
     if not root.children(): return None, None
     r = QgsRuleBasedRenderer(root)
     r.setUsingSymbolLevels(True)
     return r, geom
+
+MAKE = {'PolygonSymbolizer': fill_layers, 'LineSymbolizer': line_layers, 'PointSymbolizer': point_layers}
 
 def stones(style, code):
     """The SLD thins stones out with GeoServer's PointStacker; the current raster shows them all, slightly smaller."""
@@ -420,17 +465,34 @@ def labeling(table):
     dd(P.Hali, "'Left'"); dd(P.Vali, "'Base'")
     dd(P.Size, f'coalesce("kirjasinkoko", 175) / {S["text"]}')
     dd(P.Color, color)
-    dd(P.FontLetterSpacing, f'coalesce("kirjasinkoko", 175) / {S["text"]} * (coalesce("kirjasinvalyskerroin", 7) - {S.get('track', 8.5)}) / 100.0')
+    dd(P.FontLetterSpacing, f'coalesce("kirjasinkoko", 175) / {S["text"]} * (coalesce("kirjasinvalyskerroin", 7) - {S.get("track", 8.5)}) / 100.0')
     dd(P.Family, "CASE WHEN \"kirjasinkallistuskulma\" < 0 THEN 'MTK Takakeno' ELSE 'Arial' END")
     dd(P.Bold, '"kirjasintyyppikoodi" = 20')
     dd(P.Italic, '"kirjasinkallistuskulma" > 0')
     s.setDataDefinedProperties(p)
     # kohderyhma 62 holds the placements for the 1:50 000 map, the others those for 1:10 000
-    rule = QgsRuleBasedLabeling.Rule(s); rule.setFilterExpression(S['label_filter'] + (f' AND {extra}' if extra else ''))
+    rule = QgsRuleBasedLabeling.Rule(s); rule.setFilterExpression(S.get('label_filter', 'TRUE') + (f' AND {extra}' if extra else ''))
     root = QgsRuleBasedLabeling.Rule(None); root.appendChild(rule)
     return QgsRuleBasedLabeling(root)
 
 # --------------------------------------------------------------------------------------------------
+def names_100k():
+    """KarttanimiPiste: position is the baseline start, sizes are metres on the ground."""
+    base = labeling('paikannimi')           # keep a reference: QGIS frees the rules with it
+    s = QgsPalLayerSettings(base.rootRule().children()[0].settings()); s.fieldName = 'text'
+    P, p = QgsPalLayerSettings.Property, QgsPropertyCollection(s.dataDefinedProperties())
+    def dd(k, e): p.setProperty(k, QgsProperty.fromExpression(e))
+    dd(P.PositionX, '$x + if("textslant" > 0, ' + str(S['italic']) + ', 0)'); dd(P.PositionY, '$y')
+    # textdirect is a second point on the baseline, "x;y", or just ";" for level text
+    dx, dy = (f"(to_real(array_get(string_to_array(\"textdirect\", ';'), {i})) - {v})" for i, v in enumerate(('$x', '$y')))
+    dd(P.LabelRotation, f"if(length(\"textdirect\") > 1, -degrees(atan2({dy}, {dx})), 0)")
+    dd(P.Size, f'"textsize" / {S["text"]}'); dd(P.FontLetterSpacing, f'"textsize" * {-S["track"]} / 100.0')
+    dd(P.Color, "if(\"textcolour\" = 20, '#0073e6', '#000000')")
+    dd(P.Family, "if(\"textslant\" < 0, 'MTK Takakeno', 'Arial')"); dd(P.Bold, '"textfont" = 20'); dd(P.Italic, '"textslant" > 0')
+    s.setDataDefinedProperties(p)
+    rule = QgsRuleBasedLabeling.Rule(s); top = QgsRuleBasedLabeling.Rule(None); top.appendChild(rule)
+    return QgsRuleBasedLabeling(top)
+
 def write(order, table, suffix, geom, renderer, labels=None):
     lyr = QgsVectorLayer(f'{geom}?crs=EPSG:3067', table, 'memory')
     lyr.setRenderer(renderer)
@@ -447,26 +509,35 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     order, empty = [], []
     text = open(os.path.join(SRC, 'layergroups', S['group']), encoding='utf-8').read()
-    pairs = (re.findall(r'<layer>(\S+?)</layer><style>(\S+?)</style>', text) or
+    pairs = (re.findall(r'<layer>(?:mtkshp100k:)?(\S+?)</layer><style>(\S+?)</style>', text) or
              re.findall(r'<name>mtk:(\S+?)</name>.*?<name>(\S+?)</name>', text))
     for table, style in pairs:
         if table in SKIP or style.endswith('_avaus'): continue        # _avaus: halo pass, QGIS draws both at once
         renderer = labels = None
-        if table.endswith('_25000') or 'merkkikohtainen' in style:
+        if table.startswith('karttanimi'):
+            table, labels, geom, suffix, renderer = 'karttanimipiste', names_100k(), 'Point', 'teksti', QgsNullSymbolRenderer()
+        elif table.endswith('_25000') or 'merkkikohtainen' in style:
             table = re.sub('_[25]\\w000$', '', table); labels, geom, suffix = labeling(table), 'Point', 'teksti'
             renderer = QgsNullSymbolRenderer()
         else:
             suffix = style.replace(PREFIX, '').strip('_')
             if table.endswith(BUFFER):
-                name = re.sub(r'_[a-z]+_buffer_view$', '', table)
+                name = re.sub(r'(_[a-z]+)?_buffer(_view)?$', '', table)
                 table, suffix = BUFFER_TABLE.get(name, name), 'vyohyke'
                 renderer, geom = build(style, BUFFER_CODES[name], buffered=True)
             else:
-                shared = style in (PREFIX, PREFIX + '_symbolit', PREFIX + '_pintaalayleistykset')
-                view, table = table, VIEWS.get(table, table)
+                shared = style in (PREFIX, PREFIX + '_symbolit', PREFIX + '_pintaalayleistykset') or SET == '100k' and table in CODES
+                view, table = table, VIEWS.get(table, table) if SET != '100k' else table
                 if style.endswith('_yleistys'): renderer, geom = stones(style, STONES.get(view)), 'Point'
-                else: renderer, geom = build(style, CODES.get(table, []) if shared else None, group=GROUP.get(table))
+                else: renderer, geom = build(style, CODES.get(table, []) if shared else None, group=GROUP.get(table),
+                                             polygon=SET == '100k' and table.endswith('alue'), table=table)
         if renderer is None: empty.append((table, style)); continue
+        if table == 'taajamaalue':     # built-up areas cover rock now, but not the other land classes
+            rock, _ = build(style, CODES['kallio'], polygon=True)
+            write(order, 'm100_maaalue', 'kallio', 'Polygon', rock)
+        if SET == '100k': table = 'm100_' + table
+        if table == 'm100_liikennealue':          # harbour areas, newer than the 2018 SLD
+            renderer.rootRule().appendChild(QgsRuleBasedRenderer.Rule(QgsFillSymbol([solid('#e6e6e6')]), 0, 0, '"kohdeluokk" = 32470', 'Satama-alue'))
         write(order, table, suffix, geom, renderer, labels)
         for extra, color in AFTER.get(table, []):
             write(order, extra, '', 'Polygon', QgsSingleSymbolRenderer(QgsFillSymbol([solid(color)])))
