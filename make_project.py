@@ -15,6 +15,7 @@ the project, OUTPUT_100k.gpkg.
 import argparse, glob, json, os, re, sys, zipfile
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 from qgis.PyQt.QtGui import QColor
+from qgis.PyQt.QtXml import QDomDocument
 from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsMapLayer, QgsProject, QgsProviderRegistry,
                        QgsRectangle, QgsReferencedRectangle, QgsVectorLayer)
 
@@ -45,6 +46,28 @@ def join_sheets(shapefiles, out):
         gdal.VectorTranslate(out, f, options=['-f', 'GPKG', '-nln', table, '-a_srs', 'EPSG:3067', *kind,
                                               *(['-append', '-update', '-addfields'] if table in made else ['-update'] if made else [])])
         made.add(table)
+
+def styled_layer(uri, qml, scale):
+    text = open(qml, encoding='utf-8').read()
+    name = os.path.basename(qml)[:-4]
+    layer = QgsVectorLayer(uri, name, 'ogr')
+    fields = layer.fields().names()
+    if 'kohderyhma' in text and 'kohderyhma' not in fields:
+        # The whole-country GeoPackage lacks this column. Its tables hold one group each, except that some texts
+        # have two placements with the same mtk_id: the first is for 1:10 000 and the second for 1:50 000.
+        text = re.sub(r'&quot;kohderyhma&quot; (=|&lt;(?:&gt;|>)) \d+', 'TRUE', text)
+        if '<labeling' in text and {'id', 'mtk_id'} <= set(fields):
+            registry = QgsProviderRegistry.instance()
+            parts = registry.decodeUri('ogr', uri)
+            pick = 'max' if scale == '50k' else 'min'
+            parts['subset'] = f'"id" IN (SELECT {pick}("id") FROM "{parts["layerName"]}" GROUP BY "mtk_id")'
+            layer = QgsVectorLayer(registry.encodeUri('ogr', parts), name, 'ogr')
+    # not loadNamedStyle: it prefers the default styles that MML stores in the whole-country GeoPackage
+    doc = QDomDocument()
+    doc.setContent(text)
+    ok, msg = layer.importNamedStyle(doc)
+    if not (layer.isValid() and ok): sys.exit(f'{qml}: {msg or "cannot read " + uri}')
+    return layer
 
 def make_project(out, files, styles=None, scale='10k', theme='light'):
     """styles: folder to use instead of the one that belongs to the scale"""
@@ -77,9 +100,7 @@ def make_project(out, files, styles=None, scale='10k', theme='light'):
             t = item['table']
             if t not in tables: t = ALIASES.get(t, t)
             if t not in tables: missing.add(t); continue
-            layer = QgsVectorLayer(tables[t], item['qml'][:-4], 'ogr')
-            msg, ok = layer.loadNamedStyle(os.path.join(folder, item['qml']))
-            if not ok: sys.exit(f'{item["qml"]}: {msg}')
+            layer = styled_layer(tables[t], os.path.join(folder, item['qml']), name)
             if i > 0: layer.setMaximumScale(SWITCH[sets[i - 1][0], name])            # not when zoomed in closer than this
             if i + 1 < len(sets): layer.setMinimumScale(SWITCH[name, sets[i + 1][0]])
             added.append(layer)

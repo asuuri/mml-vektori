@@ -31,9 +31,17 @@ left, these styles on the right.
 
 ### Dark map for a drone ground station
 
-Add `--theme dark` to get a dim version of any of the maps (`preview-dark.png`: 1:50 000 and 1:100 000):
+Add `--theme dark` to get a dim version of any of the maps:
 
     python3 make_project.py --scale 10k,50k,100k --theme dark dark.qgz DATA.gpkg L41.zip
+
+1:10 000, normal and dark (Lahti):
+
+![1:10 000 map, normal and dark](preview-dark-10k.png)
+
+1:50 000 and 1:100 000, dark:
+
+![Dark 1:50 000 and 1:100 000 maps](preview-dark.png)
 
 - **Amber:** masts, power lines, chimneys, wind turbines, towers and cableways. Runways are a darker amber.
   Power lines and cableways are drawn 1.6 times wider than on the normal map.
@@ -52,6 +60,8 @@ tables (roads, railways, boundaries) are drawn several times. Single styles are 
 ## Differences from the raster
 
 - Phase of dashes and fill patterns differs. Printed-sheet coordinate crosses are left out.
+- The whole-country GeoPackage has only one placement for each place name, so at 1:50 000 some names overlap,
+  mostly Finnish and Swedish pairs.
 - Label size and spacing were calibrated by measurement and are within a few metres.
 - The raster can show older data than the vector files. Many sea marks, for example, are on the raster but
   not in the vector data.
