@@ -50,8 +50,13 @@ and `styles/50k/`, numbered from the bottom of the map to the top; symbols are e
 harbour areas, closed and unfinished roads, boulder and quarry patterns, fence dots, label halo, cemetery
 cross; at 1:50 000 also line widths, some colours, railways, pylons, stones and slope ticks).
 
-## Licences
+## Licence
 
-- Styles and symbols: derived from "Maastokartta- ja taustakarttasarjan SLD-esitystyylit",
-  Maanmittauslaitos, CC BY 4.0, modified. Credit Maanmittauslaitos when you publish maps, for the data too.
-- Fonts: derived from Liberation Sans, SIL Open Font License 1.1 (`fonts/LICENSE-OFL.txt`).
+[CC BY 4.0](LICENSE), except the fonts.
+
+- Styles and symbols are derived from "Maastokartta- ja taustakarttasarjan SLD-esitystyylit",
+  Maanmittauslaitos, CC BY 4.0, <https://github.com/nlsfi/geoserver-configurations>. They have been converted
+  to QGIS and modified. The preview images include Maanmittauslaitos' Maastokartta raster, CC BY 4.0.
+- Credit Maanmittauslaitos when you publish maps made with these styles, for the data too.
+- Fonts (`fonts/`) are derived from Liberation Sans and stay under the SIL Open Font License 1.1
+  (`fonts/LICENSE-OFL.txt`).
