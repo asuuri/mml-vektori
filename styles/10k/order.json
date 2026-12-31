@@ -1,0 +1,526 @@
+[
+ {
+  "table": "muuavoinalue",
+  "qml": "001_muuavoinalue__varvikko.qml"
+ },
+ {
+  "table": "hautausmaa",
+  "qml": "002_hautausmaa.qml"
+ },
+ {
+  "table": "puisto",
+  "qml": "003_puisto.qml"
+ },
+ {
+  "table": "maatalousmaa",
+  "qml": "004_maatalousmaa.qml"
+ },
+ {
+  "table": "urheilujavirkistysalue",
+  "qml": "005_urheilujavirkistysalue.qml"
+ },
+ {
+  "table": "kallioalue",
+  "qml": "006_kallioalue.qml"
+ },
+ {
+  "table": "kalliosymboli",
+  "qml": "007_kalliosymboli.qml"
+ },
+ {
+  "table": "niitty",
+  "qml": "008_niitty.qml"
+ },
+ {
+  "table": "maaaineksenottoalue",
+  "qml": "009_maaaineksenottoalue.qml"
+ },
+ {
+  "table": "kaatopaikka",
+  "qml": "010_kaatopaikka.qml"
+ },
+ {
+  "table": "louhos",
+  "qml": "011_louhos.qml"
+ },
+ {
+  "table": "hietikko",
+  "qml": "012_hietikko.qml"
+ },
+ {
+  "table": "varastoalue",
+  "qml": "013_varastoalue.qml"
+ },
+ {
+  "table": "satamaalue",
+  "qml": "014_satamaalue.qml"
+ },
+ {
+  "table": "taytemaa",
+  "qml": "015_taytemaa.qml"
+ },
+ {
+  "table": "jarvi",
+  "qml": "016_jarvi.qml"
+ },
+ {
+  "table": "meri",
+  "qml": "017_meri.qml"
+ },
+ {
+  "table": "virtavesialue",
+  "qml": "018_virtavesialue.qml"
+ },
+ {
+  "table": "soistuma",
+  "qml": "019_soistuma.qml"
+ },
+ {
+  "table": "suo",
+  "qml": "020_suo.qml"
+ },
+ {
+  "table": "muuavoinalue",
+  "qml": "021_muuavoinalue.qml"
+ },
+ {
+  "table": "allas",
+  "qml": "022_allas.qml"
+ },
+ {
+  "table": "tulvaalue",
+  "qml": "023_tulvaalue.qml"
+ },
+ {
+  "table": "maatuvavesialue",
+  "qml": "024_maatuvavesialue.qml"
+ },
+ {
+  "table": "autoliikennealue",
+  "qml": "025_autoliikennealue.qml"
+ },
+ {
+  "table": "lentokenttaalue",
+  "qml": "026_lentokenttaalue.qml"
+ },
+ {
+  "table": "korkeuskayra",
+  "qml": "027_korkeuskayra__korkeuskayra_viiva.qml"
+ },
+ {
+  "table": "viettoviiva",
+  "qml": "028_viettoviiva__korkeus_piste.qml"
+ },
+ {
+  "table": "korkeuskayrankorkeusarvo",
+  "qml": "029_korkeuskayrankorkeusarvo__teksti.qml"
+ },
+ {
+  "table": "syvyyskayra",
+  "qml": "030_syvyyskayra__syvyysskayra_viiva.qml"
+ },
+ {
+  "table": "syvyyskayransyvyysarvo",
+  "qml": "031_syvyyskayransyvyysarvo__teksti.qml"
+ },
+ {
+  "table": "syvyyspiste",
+  "qml": "032_syvyyspiste__teksti.qml"
+ },
+ {
+  "table": "suojelualueenreunaviiva",
+  "qml": "033_suojelualueenreunaviiva__vyohyke.qml"
+ },
+ {
+  "table": "rajavyohykkeentakaraja",
+  "qml": "034_rajavyohykkeentakaraja__vyohyke.qml"
+ },
+ {
+  "table": "kunnanhallintoraja",
+  "qml": "035_kunnanhallintoraja__vyohyke.qml"
+ },
+ {
+  "table": "ampumaalue",
+  "qml": "036_ampumaalue__vyohyke.qml"
+ },
+ {
+  "table": "suojametsanreunaviiva",
+  "qml": "037_suojametsanreunaviiva__vyohyke.qml"
+ },
+ {
+  "table": "metsanraja",
+  "qml": "038_metsanraja__vyohyke.qml"
+ },
+ {
+  "table": "suojelualueenreunaviiva",
+  "qml": "039_suojelualueenreunaviiva.qml"
+ },
+ {
+  "table": "ampumaalue",
+  "qml": "040_ampumaalue.qml"
+ },
+ {
+  "table": "suojaalueenreunaviiva",
+  "qml": "041_suojaalueenreunaviiva.qml"
+ },
+ {
+  "table": "suojametsanreunaviiva",
+  "qml": "042_suojametsanreunaviiva.qml"
+ },
+ {
+  "table": "metsanraja",
+  "qml": "043_metsanraja.qml"
+ },
+ {
+  "table": "kivikko",
+  "qml": "044_kivikko.qml"
+ },
+ {
+  "table": "vesikivikko",
+  "qml": "045_vesikivikko.qml"
+ },
+ {
+  "table": "maastokuvionreuna",
+  "qml": "046_maastokuvionreuna__maastoreuna.qml"
+ },
+ {
+  "table": "maasto2kuvionreuna",
+  "qml": "047_maasto2kuvionreuna__maastoreuna.qml"
+ },
+ {
+  "table": "virtavesikapea",
+  "qml": "048_virtavesikapea__vesistot_viivat.qml"
+ },
+ {
+  "table": "luiska",
+  "qml": "049_luiska.qml"
+ },
+ {
+  "table": "pato",
+  "qml": "050_pato.qml"
+ },
+ {
+  "table": "sulkuportti",
+  "qml": "051_sulkuportti.qml"
+ },
+ {
+  "table": "koski",
+  "qml": "052_koski__koski.qml"
+ },
+ {
+  "table": "rakennusreunaviiva",
+  "qml": "053_rakennusreunaviiva.qml"
+ },
+ {
+  "table": "jyrkanne",
+  "qml": "054_jyrkanne.qml"
+ },
+ {
+  "table": "kalliohalkeama",
+  "qml": "055_kalliohalkeama.qml"
+ },
+ {
+  "table": "suojanne",
+  "qml": "056_suojanne.qml"
+ },
+ {
+  "table": "uittoranni",
+  "qml": "057_uittoranni__uittoranni.qml"
+ },
+ {
+  "table": "maasto2kuvionreuna",
+  "qml": "058_maasto2kuvionreuna__maastoreuna_vesistot.qml"
+ },
+ {
+  "table": "maastokuvionreuna",
+  "qml": "059_maastokuvionreuna__maastoreuna_vesistot.qml"
+ },
+ {
+  "table": "tieviiva",
+  "qml": "060_tieviiva__tiet_tunnelissa.qml"
+ },
+ {
+  "table": "rautatie",
+  "qml": "061_rautatie__raideliikenne_tunnelissa.qml"
+ },
+ {
+  "table": "tieviiva",
+  "qml": "062_tieviiva__tiet_pinnalla.qml"
+ },
+ {
+  "table": "rautatie",
+  "qml": "063_rautatie__raideliikenne_pinnalla.qml"
+ },
+ {
+  "table": "kunnanhallintoraja",
+  "qml": "064_kunnanhallintoraja__hallintorajat.qml"
+ },
+ {
+  "table": "sisaistenaluevesienulkoraja",
+  "qml": "065_sisaistenaluevesienulkoraja__hallintorajat.qml"
+ },
+ {
+  "table": "rakennus",
+  "qml": "066_rakennus__rakennukset.qml"
+ },
+ {
+  "table": "rakennusreunaviiva",
+  "qml": "067_rakennusreunaviiva__rakennukset_reunaviiva.qml"
+ },
+ {
+  "table": "aluemerenulkoraja",
+  "qml": "068_aluemerenulkoraja__hallintorajat.qml"
+ },
+ {
+  "table": "tieviiva",
+  "qml": "069_tieviiva__tiet_sillalla.qml"
+ },
+ {
+  "table": "rautatie",
+  "qml": "070_rautatie__raideliikenne_sillalla.qml"
+ },
+ {
+  "table": "puurivi",
+  "qml": "071_puurivi.qml"
+ },
+ {
+  "table": "aita",
+  "qml": "072_aita.qml"
+ },
+ {
+  "table": "aallonmurtaja",
+  "qml": "073_aallonmurtaja.qml"
+ },
+ {
+  "table": "ilmarata",
+  "qml": "074_ilmarata.qml"
+ },
+ {
+  "table": "rakennelma",
+  "qml": "075_rakennelma.qml"
+ },
+ {
+  "table": "muuntoasema",
+  "qml": "076_muuntoasema.qml"
+ },
+ {
+  "table": "vesikulkuvayla",
+  "qml": "077_vesikulkuvayla.qml"
+ },
+ {
+  "table": "sahkolinja",
+  "qml": "078_sahkolinja__sahko_kaasu.qml"
+ },
+ {
+  "table": "putkijohto",
+  "qml": "079_putkijohto__sahko_kaasu.qml"
+ },
+ {
+  "table": "pistolaituriviiva",
+  "qml": "080_pistolaituriviiva.qml"
+ },
+ {
+  "table": "harvalouhikko",
+  "qml": "081_harvalouhikko__symbolit.qml"
+ },
+ {
+  "table": "rautatiensymboli",
+  "qml": "082_rautatiensymboli__symbolit.qml"
+ },
+ {
+  "table": "muuntaja",
+  "qml": "083_muuntaja__symbolit.qml"
+ },
+ {
+  "table": "putkijohdonsymboli",
+  "qml": "084_putkijohdonsymboli__symbolit.qml"
+ },
+ {
+  "table": "sahkolinjansymboli",
+  "qml": "085_sahkolinjansymboli__symbolit.qml"
+ },
+ {
+  "table": "suurjannitelinjanpylvas",
+  "qml": "086_suurjannitelinjanpylvas__symbolit.qml"
+ },
+ {
+  "table": "tunnelinaukko",
+  "qml": "087_tunnelinaukko__symbolit.qml"
+ },
+ {
+  "table": "kellotapuli",
+  "qml": "088_kellotapuli__symbolit.qml"
+ },
+ {
+  "table": "ilmaradankannatinpylvas",
+  "qml": "089_ilmaradankannatinpylvas__symbolit.qml"
+ },
+ {
+  "table": "tuulivoimala",
+  "qml": "090_tuulivoimala__symbolit.qml"
+ },
+ {
+  "table": "masto",
+  "qml": "091_masto__symbolit.qml"
+ },
+ {
+  "table": "muistomerkki",
+  "qml": "092_muistomerkki__symbolit.qml"
+ },
+ {
+  "table": "savupiippu",
+  "qml": "093_savupiippu__symbolit.qml"
+ },
+ {
+  "table": "nakotorni",
+  "qml": "094_nakotorni__symbolit.qml"
+ },
+ {
+  "table": "tervahauta",
+  "qml": "095_tervahauta__symbolit.qml"
+ },
+ {
+  "table": "lahestymisvalo",
+  "qml": "096_lahestymisvalo__symbolit.qml"
+ },
+ {
+  "table": "portti",
+  "qml": "097_portti__symbolit.qml"
+ },
+ {
+  "table": "vesitorni",
+  "qml": "098_vesitorni__symbolit.qml"
+ },
+ {
+  "table": "tulentekopaikka",
+  "qml": "099_tulentekopaikka__symbolit.qml"
+ },
+ {
+  "table": "tiesymboli",
+  "qml": "100_tiesymboli__symbolit.qml"
+ },
+ {
+  "table": "karttasymboli",
+  "qml": "101_karttasymboli__symbolit.qml"
+ },
+ {
+  "table": "rauhoitettukohde",
+  "qml": "102_rauhoitettukohde__symbolit.qml"
+ },
+ {
+  "table": "kivi",
+  "qml": "103_kivi__symbolit.qml"
+ },
+ {
+  "table": "merkittavaluontokohde",
+  "qml": "104_merkittavaluontokohde__symbolit.qml"
+ },
+ {
+  "table": "puu",
+  "qml": "105_puu__symbolit.qml"
+ },
+ {
+  "table": "lahde",
+  "qml": "106_lahde__symbolit.qml"
+ },
+ {
+  "table": "virtausnuoli",
+  "qml": "107_virtausnuoli__symbolit.qml"
+ },
+ {
+  "table": "vesiasteikko",
+  "qml": "108_vesiasteikko__vesiasteikko.qml"
+ },
+ {
+  "table": "vesikuoppa",
+  "qml": "109_vesikuoppa__symbolit.qml"
+ },
+ {
+  "table": "vedenottamo",
+  "qml": "110_vedenottamo__symbolit.qml"
+ },
+ {
+  "table": "vesikivi",
+  "qml": "111_vesikivi__symbolit.qml"
+ },
+ {
+  "table": "metsamaankasvillisuus",
+  "qml": "112_metsamaankasvillisuus__symbolit.qml"
+ },
+ {
+  "table": "kaislikko",
+  "qml": "113_kaislikko__symbolit.qml"
+ },
+ {
+  "table": "uittolaite",
+  "qml": "114_uittolaite__symbolit.qml"
+ },
+ {
+  "table": "vesikulkuvaylankulkusuunta",
+  "qml": "115_vesikulkuvaylankulkusuunta__symbolit.qml"
+ },
+ {
+  "table": "ankkuripaikka",
+  "qml": "116_ankkuripaikka__symbolit.qml"
+ },
+ {
+  "table": "kolmiopiste",
+  "qml": "117_kolmiopiste__symbolit.qml"
+ },
+ {
+  "table": "hylky",
+  "qml": "118_hylky__symbolit.qml"
+ },
+ {
+  "table": "kolmiopiste",
+  "qml": "119_kolmiopiste__teksti.qml"
+ },
+ {
+  "table": "korkeuskiintopiste",
+  "qml": "120_korkeuskiintopiste__teksti.qml"
+ },
+ {
+  "table": "korkeuskiintopiste",
+  "qml": "121_korkeuskiintopiste__symbolit.qml"
+ },
+ {
+  "table": "valtakunnanrajapyykki",
+  "qml": "122_valtakunnanrajapyykki__valtakunnanrajapyykki.qml"
+ },
+ {
+  "table": "valtakunnanrajapyykki",
+  "qml": "123_valtakunnanrajapyykki__teksti.qml"
+ },
+ {
+  "table": "savupiipunkorkeus",
+  "qml": "124_savupiipunkorkeus__teksti.qml"
+ },
+ {
+  "table": "mastonkorkeus",
+  "qml": "125_mastonkorkeus__teksti.qml"
+ },
+ {
+  "table": "turvalaite",
+  "qml": "126_turvalaite__symbolit.qml"
+ },
+ {
+  "table": "selite",
+  "qml": "127_selite__teksti.qml"
+ },
+ {
+  "table": "vedenpinnankorkeusluku",
+  "qml": "128_vedenpinnankorkeusluku__teksti.qml"
+ },
+ {
+  "table": "tienroteksti",
+  "qml": "129_tienroteksti__teksti.qml"
+ },
+ {
+  "table": "vesikulkuvaylanteksti",
+  "qml": "130_vesikulkuvaylanteksti__teksti.qml"
+ },
+ {
+  "table": "paikannimi",
+  "qml": "131_paikannimi__teksti.qml"
+ }
+]

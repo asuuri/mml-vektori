@@ -1,0 +1,8 @@
+# MML API key
+mml-api.txt
+
+__pycache__/
+# generated projects and downloaded data
+*.qgz
+*.gpkg
+*.gpkg-*
