@@ -29,6 +29,22 @@ left, these styles on the right.
 
 4. Open `maastokartta.qgz` in QGIS and zoom in.
 
+### Dark map for a drone ground station
+
+Add `--theme dark` to get a dim version of any of the maps (`preview-dark.png`: 1:50 000 and 1:100 000):
+
+    python3 make_project.py --scale 10k,50k,100k --theme dark dark.qgz DATA.gpkg L41.zip
+
+- **Amber:** masts, power lines, chimneys, wind turbines, towers and cableways. Runways are a darker amber.
+  Power lines and cableways are drawn 1.6 times wider than on the normal map.
+- **Red:** shooting areas, protection zones and the border zone. Nature reserves are green.
+- Everything else is dim. Bright magenta, cyan, green and white are not used, so they are free for the
+  flight path, aircraft and geofence.
+
+This is a background map, not a flight safety source. Obstacles are only those in MML's data, and it has no
+airspace or UAS zones. A place name can cover an obstacle symbol. The 1:100 000 map
+leaves out chimneys, pylons and obstacle heights, so use the closer maps for flying.
+
 Use the project rather than loading styles by hand: the map depends on the drawing order, and some
 tables (roads, railways, boundaries) are drawn several times. Single styles are in `styles/10k/`,
 `styles/50k/` and `styles/100k/`, numbered from the bottom of the map to the top; symbols are embedded in the files.
@@ -54,6 +70,7 @@ tables (roads, railways, boundaries) are drawn several times. Single styles are 
 
     git clone https://github.com/nlsfi/geoserver-configurations
     python3 tools/build_styles.py geoserver-configurations styles
+    python3 tools/build_dark.py styles
 
 `build_styles.py` converts MML's 2018 SLD files and adds what has changed in the raster since (trams,
 harbour areas, closed and unfinished roads, boulder and quarry patterns, fence dots, label halo, cemetery

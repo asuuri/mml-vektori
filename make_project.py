@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Create a QGIS project that shows Maastotietokanta and Maastokartta 1:100 000 vector data as the raster Maastokartta.
 
-Usage: python3 make_project.py [--scale 10k|50k|100k] OUTPUT.qgz DATA [MORE DATA ...]
+Usage: python3 make_project.py [--scale 10k|50k|100k] [--theme light|dark] OUTPUT.qgz DATA [MORE DATA ...]
 
 --scale takes one map or several separated by commas, e.g. 10k,50k,100k, which puts them in one project
 that changes from one to the next as you zoom. 10k is the default and "both" means 10k,50k.
+
+--theme dark is a dim map for a drone ground station: obstacles in amber, restricted areas in red.
 
 DATA for 10k and 50k: Maastotietokanta as GeoPackage. For 100k: the map sheets of Maastokartta (vector)
 1:100 000, as downloaded (L41.zip) or unpacked (folders). They are joined into one GeoPackage next to
@@ -12,6 +14,7 @@ the project, OUTPUT_100k.gpkg.
 """
 import argparse, glob, json, os, re, sys, zipfile
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+from qgis.PyQt.QtGui import QColor
 from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsMapLayer, QgsProject, QgsProviderRegistry,
                        QgsRectangle, QgsReferencedRectangle, QgsVectorLayer)
 
@@ -19,6 +22,7 @@ from qgis.core import (QgsApplication, QgsCoordinateReferenceSystem, QgsMapLayer
 ALIASES = {'satamaalue': 'satama'}
 
 STYLES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'styles')
+DARK = '#14181d'     # land in the dark styles
 SETS = ['10k', '50k', '100k']
 SWITCH = {('10k', '50k'): 30000, ('10k', '100k'): 50000, ('50k', '100k'): 80000}    # where a combined project changes maps
 
@@ -42,12 +46,13 @@ def join_sheets(shapefiles, out):
                                               *(['-append', '-update', '-addfields'] if table in made else ['-update'] if made else [])])
         made.add(table)
 
-def make_project(out, files, styles=None, scale='10k'):
+def make_project(out, files, styles=None, scale='10k', theme='light'):
     """styles: folder to use instead of the one that belongs to the scale"""
     names = SETS[:2] if scale == 'both' else [s for s in SETS if s in scale.split(',')]
-    sets = [('', styles)] if styles else [(s, os.path.join(STYLES, s)) for s in names]
+    sets = [('', styles)] if styles else [(s, os.path.join(STYLES, s + ('-dark' if theme == 'dark' else ''))) for s in names]
     project = QgsProject.instance()
     project.clear()
+    if theme == 'dark': project.setBackgroundColor(QColor(DARK))
     project.setCrs(QgsCoordinateReferenceSystem('EPSG:3067'))
     files = [os.path.abspath(f) for f in files]
     for f in files:
@@ -92,12 +97,13 @@ def make_project(out, files, styles=None, scale='10k'):
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, usage=argparse.SUPPRESS)
     p.add_argument('--scale', default='10k', help='which map or maps to make')
+    p.add_argument('--theme', choices=['light', 'dark'], default='light')
     p.add_argument('output', metavar='OUTPUT.qgz')
     p.add_argument('data', metavar='DATA', nargs='+')
     args = p.parse_args()
     if args.scale != 'both' and not set(args.scale.split(',')) <= set(SETS): p.error(f'--scale: choose from {", ".join(SETS)}')
     app = QgsApplication([], False)
     app.initQgis()
-    layers, missing = make_project(args.output, args.data, scale=args.scale)
+    layers, missing = make_project(args.output, args.data, scale=args.scale, theme=args.theme)
     print(f'{args.output}: {len(layers)} layers')
     if missing: print('Tables not found in the data (left out):', ', '.join(missing))
