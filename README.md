@@ -27,7 +27,9 @@ left, these styles on the right.
    Any combination works; `both` means `10k,50k`. The 1:100 000 sheets are joined into one GeoPackage next to
    the project (`maastokartta_100k.gpkg`), which the project needs. It is overwritten when you run the script again.
 
-4. Open `maastokartta.qgz` in QGIS and zoom in.
+4. Open `maastokartta.qgz` in QGIS. It opens in Lahti, or in the middle of the data if the data does not reach
+   there. To open somewhere else, add `--center E,N` in ETRS-TM35FIN metres, such as `--center 385000,6672000`.
+   The map is blank when zoomed out further than the table says.
 
 ### Dark map for a drone ground station
 
